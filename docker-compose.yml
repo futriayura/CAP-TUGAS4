@@ -1,0 +1,88 @@
+version: "3.8"
+
+# ============================================================
+# CAP THEOREM SIMULATION
+# 5-node distributed key-value store cluster.
+#
+# Set MODE in the .env file (or as an environment variable):
+#   MODE=CP  -> Consistency + Partition Tolerance (sacrifices Availability)
+#   MODE=AP  -> Availability + Partition Tolerance (sacrifices Consistency)
+#
+# Every real distributed system must tolerate network Partitions (P),
+# so in practice you choose between C and A when a partition occurs.
+# ============================================================
+
+services:
+  node1:
+    build: ./node
+    container_name: node1
+    environment:
+      NODE_NAME: node1
+      PEERS: node2,node3,node4,node5
+      MODE: ${MODE:-CP}
+    ports:
+      - "8001:5000"
+    networks: [capnet]
+
+  node2:
+    build: ./node
+    container_name: node2
+    environment:
+      NODE_NAME: node2
+      PEERS: node1,node3,node4,node5
+      MODE: ${MODE:-CP}
+    ports:
+      - "8002:5000"
+    networks: [capnet]
+
+  node3:
+    build: ./node
+    container_name: node3
+    environment:
+      NODE_NAME: node3
+      PEERS: node1,node2,node4,node5
+      MODE: ${MODE:-CP}
+    ports:
+      - "8003:5000"
+    networks: [capnet]
+
+  node4:
+    build: ./node
+    container_name: node4
+    environment:
+      NODE_NAME: node4
+      PEERS: node1,node2,node3,node5
+      MODE: ${MODE:-CP}
+    ports:
+      - "8004:5000"
+    networks: [capnet]
+
+  node5:
+    build: ./node
+    container_name: node5
+    environment:
+      NODE_NAME: node5
+      PEERS: node1,node2,node3,node4
+      MODE: ${MODE:-CP}
+    ports:
+      - "8005:5000"
+    networks: [capnet]
+
+  controller:
+    build: ./controller
+    container_name: cap-controller
+    depends_on:
+      - node1
+      - node2
+      - node3
+      - node4
+      - node5
+    environment:
+      NODES: "node1:5000,node2:5000,node3:5000,node4:5000,node5:5000"
+    networks: [capnet]
+    stdin_open: true
+    tty: true
+
+networks:
+  capnet:
+    driver: bridge
